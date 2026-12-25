@@ -809,7 +809,7 @@
           showToast("Connected via Capacitor BLE");
           render();
         } catch (err) {
-          showToast("BLE Connect canceled / failed");
+          showToast("RV-Scooty-BLE नहीं मिला — ESP32 पावर चेक करें या Demo दबाएँ");
         }
         return;
       }
@@ -827,7 +827,7 @@
         bleDevice.addEventListener("gattserverdisconnected", handleDisconnect);
         await connectGatt();
       } catch (err) {
-        showToast("BLE Connect canceled / failed");
+        showToast("RV-Scooty-BLE नहीं मिला — ESP32 पावर चेक करें या Demo दबाएँ");
       }
     }
 
