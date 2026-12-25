@@ -793,15 +793,19 @@
             onDisconnect: () => handleDisconnect()
           });
           state.connected = true;
-          await capBle.startNotifications({
-            deviceId: capDeviceId,
-            service: SERVICE_UUID,
-            characteristic: TELEMETRY_CHAR_UUID,
-            onValueChanged: (value) => {
-              const text = new TextDecoder().decode(value.buffer);
+          await capBle.startNotifications(
+            {
+              deviceId: capDeviceId,
+              service: SERVICE_UUID,
+              characteristic: TELEMETRY_CHAR_UUID
+            },
+            (value) => {
+              const dv = value && value.buffer ? value : (value && value.value ? value.value : null);
+              if (!dv) return;
+              const text = new TextDecoder().decode(dv.buffer || dv);
               applyTelemetryJson(text);
             }
-          });
+          );
           showToast("Connected via Capacitor BLE");
           render();
         } catch (err) {
