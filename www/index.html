@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>RV Scooty Control</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --glass: rgba(255, 255, 255, 0.08);
+      --glass-strong: rgba(255, 255, 255, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.15);
+      --accent: #00e676;
+      --danger: #ff3b30;
+      --warn: #ffcc00;
+      --blue: #0a84ff;
+      --text: #ffffff;
+      --muted: #8e8e93;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: calc(18px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 10px;
+    }
+
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    .dot.connected {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .dot.demo {
+      background: var(--warn);
+      box-shadow: 0 0 10px var(--warn);
+    }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: 26px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .volt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .volt-val {
+      font-size: 50px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -1.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .volt-unit {
+      font-size: 20px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-left: 3px;
+    }
+
+    .bat-pct {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-bg {
+      margin-top: 14px;
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #00e676, #0a84ff);
+      transition: width 0.4s ease, background 0.4s ease;
+    }
+
+    .meta {
+      margin-top: 11px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .btn {
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      color: var(--text);
+      border-radius: 24px;
+      padding: 22px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    .btn-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .btn.active-green {
+      background: rgba(0, 230, 118, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn.active-green .btn-sub {
+      color: rgba(0, 230, 118, 0.85);
+    }
+
+    .btn.active-red {
+      background: rgba(255, 59, 48, 0.18);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .btn.active-red .btn-sub {
+      color: rgba(255, 59, 48, 0.85);
+    }
+
+    .btn.active-yellow {
+      background: rgba(255, 204, 0, 0.18);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .btn.active-yellow .btn-sub {
+      color: rgba(255, 204, 0, 0.85);
+    }
+
+    .safety-note {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(255, 59, 48, 0.12);
+      border: 1px solid rgba(255, 59, 48, 0.3);
+      color: #ff9b95;
+      font-size: 12px;
+      text-align: center;
+      display: none;
+    }
+
+    .safety-note.show {
+      display: block;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .connect-btn {
+      flex: 1;
+      padding: 16px;
+      border-radius: 18px;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease, background 0.25s ease;
+    }
+
+    .connect-btn.disconnect {
+      background: rgba(255, 59, 48, 0.2);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+    }
+
+    .connect-btn:active {
+      transform: scale(0.98);
+    }
+
+    .demo-btn {
+      padding: 16px 14px;
+      border-radius: 18px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .demo-btn.active {
+      background: rgba(255, 204, 0, 0.18);
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(30, 30, 32, 0.94);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 50;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 40;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: #111113;
+      border: 1px solid var(--glass-border);
+      border-radius: 28px;
+      padding: 20px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preset-btn {
+      padding: 12px 8px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      background: rgba(10, 132, 255, 0.22);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .save-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 16px;
+      border: none;
+      background: var(--accent);
+      color: #000;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title-wrap">
+      <div class="title">RV Scooty Control</div>
+      <div class="subtitle" id="packInfo">60V Pack · 48.0V – 67.2V</div>
+    </div>
+    <div class="header-actions">
+      <div class="status-pill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Disconnected</span>
+      </div>
+      <button class="icon-btn" id="openSettingsBtn" aria-label="Settings">⚙️</button>
+    </div>
+  </div>
+
+  <!-- Battery Card -->
+  <div class="card">
+    <div class="volt-row">
+      <div>
+        <span class="volt-val" id="voltVal">--.-</span>
+        <span class="volt-unit">V</span>
+      </div>
+      <div class="bat-pct" id="batPct">--%</div>
+    </div>
+    <div class="bar-bg">
+      <div class="bar-fill" id="barFill"></div>
+    </div>
+    <div class="meta">
+      <span id="rangeText">MIN 48.0V · MAX 67.2V</span>
+      <span id="lastUpdate">Waiting...</span>
+    </div>
+  </div>
+
+  <!-- Controls Grid -->
+  <div class="grid">
+    <button class="btn" id="btnPower">
+      <span class="btn-icon">⚡</span>
+      <span id="powerLabel">POWER ON</span>
+      <span class="btn-sub" id="powerSub">Ignition OFF</span>
+    </button>
+
+    <button class="btn active-red" id="btnLock">
+      <span class="btn-icon" id="lockIcon">🔒</span>
+      <span id="lockLabel">LOCKED</span>
+      <span class="btn-sub" id="lockSub">Tap to Unlock</span>
+    </button>
+
+    <button class="btn" id="btnLight">
+      <span class="btn-icon">💡</span>
+      <span id="lightLabel">HEADLIGHT</span>
+      <span class="btn-sub" id="lightSub">OFF</span>
+    </button>
+
+    <button class="btn" id="btnHorn">
+      <span class="btn-icon">📢</span>
+      <span>HORN / FIND</span>
+      <span class="btn-sub">250ms Beep</span>
+    </button>
+  </div>
+
+  <div class="safety-note show" id="safetyNote">
+    सुरक्षा मोड: स्कूटी लॉक होने पर POWER ON डिसेबल रहता है।
+  </div>
+
+  <div class="actions-row">
+    <button class="connect-btn" id="connectBtn">🔗 RV-Scooty-BLE कनेक्ट करें</button>
+    <button class="demo-btn" id="demoBtn">Demo</button>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">बैटरी और ऐप सेटिंग्स</div>
+        <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      </div>
+
+      <span class="label">बैटरी पैक वोल्टेज चुनें</span>
+      <div class="presets">
+        <button class="preset-btn" data-pack="48">48V</button>
+        <button class="preset-btn" data-pack="60">60V</button>
+        <button class="preset-btn" data-pack="72">72V</button>
+      </div>
+
+      <div class="field-grid">
+        <div>
+          <label class="label" for="minVoltInput">MIN_VOLT (0%)</label>
+          <input class="input" type="number" step="0.1" id="minVoltInput" />
+        </div>
+        <div>
+          <label class="label" for="maxVoltInput">MAX_VOLT (100%)</label>
+          <input class="input" type="number" step="0.1" id="maxVoltInput" />
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <span>ऑटो-रीकनेक्ट (Auto-Reconnect)</span>
+        <input type="checkbox" id="autoReconnectInput" style="width:20px;height:20px;" />
+      </div>
+
+      <button class="save-btn" id="saveSettingsBtn">सेव करें</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEVICE_NAME = "RV-Scooty-BLE";
+    const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+    const CMD_CHAR_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+    const TELEMETRY_CHAR_UUID = "c8c0a708-e361-4b5e-a365-98fa6b0a836f";
+
+    const PACK_PRESETS = {
+      48: { min: 40.0, max: 54.6 },
+      60: { min: 48.0, max: 67.2 },
+      72: { min: 60.0, max: 84.0 }
+    };
+
+    const STORAGE_KEY = "rv_scooty_settings_v1";
+
+    let settings = loadSettings();
+    let state = {
+      connected: false,
+      demoMode: false,
+      voltage: null,
+      isOn: false,
+      isLocked: true,
+      isLightOn: false
+    };
+
+    // Web Bluetooth refs
+    let bleDevice = null;
+    let cmdChar = null;
+    let telemetryChar = null;
+    let reconnectTimer = null;
+    let demoTimer = null;
+
+    // Capacitor BLE ref (available in Android APK)
+    let capDeviceId = null;
+    function getCapBle() {
+      return window.Capacitor &&
+        window.Capacitor.Plugins &&
+        window.Capacitor.Plugins.BluetoothLe
+        ? window.Capacitor.Plugins.BluetoothLe
+        : null;
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            pack: parsed.pack || 60,
+            minVolt: Number(parsed.minVolt) || 48.0,
+            maxVolt: Number(parsed.maxVolt) || 67.2,
+            autoReconnect: parsed.autoReconnect !== false
+          };
+        }
+      } catch (e) {}
+      return { pack: 60, minVolt: 48.0, maxVolt: 67.2, autoReconnect: true };
+    }
+
+    function saveSettings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function calcBatteryPct(v) {
+      if (v === null || isNaN(v)) return null;
+      const pct = ((v - settings.minVolt) / (settings.maxVolt - settings.minVolt)) * 100;
+      return Math.max(0, Math.min(100, Math.round(pct)));
+    }
+
+    function render() {
+      document.getElementById("packInfo").textContent =
+        `${settings.pack}V Pack · ${settings.minVolt.toFixed(1)}V – ${settings.maxVolt.toFixed(1)}V`;
+      document.getElementById("rangeText").textContent =
+        `MIN ${settings.minVolt.toFixed(1)}V · MAX ${settings.maxVolt.toFixed(1)}V`;
+
+      const dot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+      const connectBtn = document.getElementById("connectBtn");
+      const demoBtn = document.getElementById("demoBtn");
+
+      dot.className = "dot";
+      if (state.demoMode) {
+        dot.classList.add("demo");
+        statusText.textContent = "Demo Mode";
+        demoBtn.classList.add("active");
+        connectBtn.textContent = "🔗 RV-Scooty-BLE कनेक्ट करें";
+        connectBtn.classList.remove("disconnect");
+      } else if (state.connected) {
+        dot.classList.add("connected");
+        statusText.textContent = "Connected";
+        demoBtn.classList.remove("active");
+        connectBtn.textContent = "डिस्कनेक्ट करें";
+        connectBtn.classList.add("disconnect");
+      } else {
+        statusText.textContent = "Disconnected";
+        demoBtn.classList.remove("active");
+        connectBtn.textContent = "🔗 RV-Scooty-BLE कनेक्ट करें";
+        connectBtn.classList.remove("disconnect");
+      }
+
+      // Voltage & Battery bar
+      const voltEl = document.getElementById("voltVal");
+      const pctEl = document.getElementById("batPct");
+      const fillEl = document.getElementById("barFill");
+      const pct = calcBatteryPct(state.voltage);
+
+      if (state.voltage !== null && !isNaN(state.voltage)) {
+        voltEl.textContent = state.voltage.toFixed(1);
+        pctEl.textContent = `${pct}%`;
+        fillEl.style.width = `${pct}%`;
+        if (pct <= 20) {
+          pctEl.style.color = "var(--danger)";
+          fillEl.style.background = "var(--danger)";
+        } else if (pct <= 45) {
+          pctEl.style.color = "var(--warn)";
+          fillEl.style.background = "linear-gradient(90deg, #ff9500, #ffcc00)";
+        } else {
+          pctEl.style.color = "var(--accent)";
+          fillEl.style.background = "linear-gradient(90deg, #00e676, #0a84ff)";
+        }
+      } else {
+        voltEl.textContent = "--.-";
+        pctEl.textContent = "--%";
+        fillEl.style.width = "0%";
+      }
+
+      // Power button (Safety: disabled when locked)
+      const btnPower = document.getElementById("btnPower");
+      const powerLabel = document.getElementById("powerLabel");
+      const powerSub = document.getElementById("powerSub");
+      const safetyNote = document.getElementById("safetyNote");
+
+      btnPower.classList.toggle("active-green", state.isOn);
+      btnPower.disabled = state.isLocked && !state.isOn;
+      powerLabel.textContent = state.isOn ? "POWER OFF" : "POWER ON";
+      powerSub.textContent = state.isOn ? "Ignition ON" : (state.isLocked ? "Locked (Disabled)" : "Ready");
+      safetyNote.classList.toggle("show", state.isLocked);
+
+      // Lock button
+      const btnLock = document.getElementById("btnLock");
+      btnLock.classList.toggle("active-red", state.isLocked);
+      document.getElementById("lockIcon").textContent = state.isLocked ? "🔒" : "🔓";
+      document.getElementById("lockLabel").textContent = state.isLocked ? "LOCKED" : "UNLOCKED";
+      document.getElementById("lockSub").textContent = state.isLocked ? "Tap to Unlock" : "Tap to Lock";
+
+      // Light button
+      const btnLight = document.getElementById("btnLight");
+      btnLight.classList.toggle("active-yellow", state.isLightOn);
+      document.getElementById("lightSub").textContent = state.isLightOn ? "ON" : "OFF";
+    }
+
+    function applyTelemetryJson(text) {
+      try {
+        const data = JSON.parse(text);
+        if (typeof data.v === "number") state.voltage = data.v;
+        if (typeof data.on === "boolean") state.isOn = data.on;
+        if (typeof data.locked === "boolean") state.isLocked = data.locked;
+        if (typeof data.light === "boolean") state.isLightOn = data.light;
+        document.getElementById("lastUpdate").textContent =
+          "Updated " + new Date().toLocaleTimeString();
+        render();
+      } catch (e) {}
+    }
+
+    async function sendCommand(cmd) {
+      if (state.demoMode) {
+        if (cmd === "POWER_ON" && !state.isLocked) state.isOn = true;
+        else if (cmd === "POWER_OFF") state.isOn = false;
+        else if (cmd === "LOCK_ON") { state.isLocked = true; state.isOn = false; }
+        else if (cmd === "LOCK_OFF") state.isLocked = false;
+        else if (cmd === "LIGHT_TOGGLE") state.isLightOn = !state.isLightOn;
+        else if (cmd === "HORN_BEEP") showToast("📢 Horn Beep (250ms)");
+        render();
+        return;
+      }
+
+      if (!state.connected) {
+        showToast("पहले RV-Scooty-BLE से कनेक्ट करें या Demo चलाएँ");
+        return;
+      }
+
+      const capBle = getCapBle();
+      try {
+        if (capBle && capDeviceId) {
+          const bytes = Array.from(new TextEncoder().encode(cmd));
+          const dataView = new DataView(new Uint8Array(bytes).buffer);
+          await capBle.write({
+            deviceId: capDeviceId,
+            service: SERVICE_UUID,
+            characteristic: CMD_CHAR_UUID,
+            value: dataView
+          });
+        } else if (cmdChar) {
+          await cmdChar.writeValue(new TextEncoder().encode(cmd));
+        }
+        showToast("Sent: " + cmd);
+      } catch (e) {
+        showToast("Command failed");
+      }
+    }
+
+    async function connectBLE() {
+      stopDemo();
+      const capBle = getCapBle();
+
+      if (capBle) {
+        try {
+          await capBle.initialize();
+          const device = await capBle.requestDevice({
+            services: [SERVICE_UUID],
+            optionalServices: [SERVICE_UUID]
+          });
+          capDeviceId = device.deviceId;
+          await capBle.connect({
+            deviceId: capDeviceId,
+            onDisconnect: () => handleDisconnect()
+          });
+          state.connected = true;
+          await capBle.startNotifications({
+            deviceId: capDeviceId,
+            service: SERVICE_UUID,
+            characteristic: TELEMETRY_CHAR_UUID,
+            onValueChanged: (value) => {
+              const text = new TextDecoder().decode(value.buffer);
+              applyTelemetryJson(text);
+            }
+          });
+          showToast("Connected via Capacitor BLE");
+          render();
+        } catch (err) {
+          showToast("BLE Connect canceled / failed");
+        }
+        return;
+      }
+
+      if (!navigator.bluetooth) {
+        showToast("Web Bluetooth उपलब्ध नहीं है — Demo या APK उपयोग करें");
+        return;
+      }
+
+      try {
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ name: DEVICE_NAME }],
+          optionalServices: [SERVICE_UUID]
+        });
+        bleDevice.addEventListener("gattserverdisconnected", handleDisconnect);
+        await connectGatt();
+      } catch (err) {
+        showToast("BLE Connect canceled / failed");
+      }
+    }
+
+    async function connectGatt() {
+      if (!bleDevice) return;
+      const server = await bleDevice.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      cmdChar = await service.getCharacteristic(CMD_CHAR_UUID);
+      telemetryChar = await service.getCharacteristic(TELEMETRY_CHAR_UUID);
+      await telemetryChar.startNotifications();
+      telemetryChar.addEventListener("characteristicvaluechanged", (event) => {
+        const text = new TextDecoder().decode(event.target.value);
+        applyTelemetryJson(text);
+      });
+      state.connected = true;
+      showToast("RV-Scooty-BLE Connected!");
+      render();
+    }
+
+    function handleDisconnect() {
+      state.connected = false;
+      render();
+      showToast("Disconnected");
+
+      if (settings.autoReconnect && !state.demoMode && (bleDevice || capDeviceId)) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(async () => {
+          if (state.connected || state.demoMode) return;
+          try {
+            if (getCapBle() && capDeviceId) {
+              await getCapBle().connect({
+                deviceId: capDeviceId,
+                onDisconnect: () => handleDisconnect()
+              });
+              state.connected = true;
+              render();
+            } else if (bleDevice) {
+              await connectGatt();
+            }
+          } catch (e) {}
+        }, 3000);
+      }
+    }
+
+    async function disconnectBLE() {
+      clearTimeout(reconnectTimer);
+      try {
+        if (getCapBle() && capDeviceId) {
+          await getCapBle().disconnect({ deviceId: capDeviceId });
+          capDeviceId = null;
+        } else if (bleDevice && bleDevice.gatt.connected) {
+          bleDevice.gatt.disconnect();
+        }
+      } catch (e) {}
+      state.connected = false;
+      render();
+    }
+
+    function startDemo() {
+      if (state.connected) disconnectBLE();
+      state.demoMode = true;
+      state.voltage = (settings.minVolt + settings.maxVolt) * 0.62;
+      state.isLocked = true;
+      state.isOn = false;
+      state.isLightOn = false;
+      document.getElementById("lastUpdate").textContent = "Simulated live";
+      render();
+      clearInterval(demoTimer);
+      demoTimer = setInterval(() => {
+        if (!state.demoMode) return;
+        const drift = state.isOn ? -0.05 : 0.0;
+        const jitter = (Math.random() - 0.5) * 0.08;
+        state.voltage = Math.max(settings.minVolt, Math.min(settings.maxVolt, state.voltage + drift + jitter));
+        document.getElementById("lastUpdate").textContent = "Simulated " + new Date().toLocaleTimeString();
+        render();
+      }, 1000);
+      showToast("Demo Mode चालू है");
+    }
+
+    function stopDemo() {
+      state.demoMode = false;
+      clearInterval(demoTimer);
+      demoTimer = null;
+      render();
+    }
+
+    // UI Events
+    document.getElementById("btnPower").addEventListener("click", () => {
+      if (state.isLocked && !state.isOn) {
+        showToast("पहले स्कूटी अनलॉक करें");
+        return;
+      }
+      sendCommand(state.isOn ? "POWER_OFF" : "POWER_ON");
+    });
+
+    document.getElementById("btnLock").addEventListener("click", () => {
+      sendCommand(state.isLocked ? "LOCK_OFF" : "LOCK_ON");
+    });
+
+    document.getElementById("btnLight").addEventListener("click", () => {
+      sendCommand("LIGHT_TOGGLE");
+    });
+
+    document.getElementById("btnHorn").addEventListener("click", () => {
+      sendCommand("HORN_BEEP");
+    });
+
+    document.getElementById("connectBtn").addEventListener("click", () => {
+      if (state.connected) disconnectBLE();
+      else connectBLE();
+    });
+
+    document.getElementById("demoBtn").addEventListener("click", () => {
+      if (state.demoMode) stopDemo();
+      else startDemo();
+    });
+
+    // Settings modal
+    const modal = document.getElementById("settingsModal");
+    function syncSettingsUI() {
+      document.querySelectorAll(".preset-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.pack) === settings.pack);
+      });
+      document.getElementById("minVoltInput").value = settings.minVolt;
+      document.getElementById("maxVoltInput").value = settings.maxVolt;
+      document.getElementById("autoReconnectInput").checked = settings.autoReconnect;
+    }
+
+    document.getElementById("openSettingsBtn").addEventListener("click", () => {
+      syncSettingsUI();
+      modal.classList.add("open");
+    });
+
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pack = Number(btn.dataset.pack);
+        const preset = PACK_PRESETS[pack];
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("minVoltInput").value = preset.min;
+        document.getElementById("maxVoltInput").value = preset.max;
+        settings.pack = pack;
+      });
+    });
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+      const minV = parseFloat(document.getElementById("minVoltInput").value);
+      const maxV = parseFloat(document.getElementById("maxVoltInput").value);
+      if (isNaN(minV) || isNaN(maxV) || maxV <= minV) {
+        showToast("MAX_VOLT, MIN_VOLT से बड़ा होना चाहिए");
+        return;
+      }
+      settings.minVolt = minV;
+      settings.maxVolt = maxV;
+      settings.autoReconnect = document.getElementById("autoReconnectInput").checked;
+      saveSettings();
+      modal.classList.remove("open");
+      render();
+      showToast("सेटिंग्स सेव हो गईं");
+    });
+
+    render();
+  </script>
+</body>
+</html>
